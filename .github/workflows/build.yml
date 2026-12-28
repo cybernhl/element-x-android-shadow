@@ -22,4 +22,4 @@ jobs:
         with:
           gradle-version: '9.9.4'
       - name: Compile shadow modules
-        run: gradle :shadow-api:compileKotlin :shadow-impl:compileKotlin --stacktrace
+        run: gradle :shadow-api:compileKotlin :shadow-impl:compileKotlin :shadow-ui:compileKotlinJvm :shadow-ui:compileAndroidMain --stacktrace

@@ -23,3 +23,4 @@ dependencyResolutionManagement {
 rootProject.name = "element-x-android-shadow"
 include(":shadow-api")
 include(":shadow-impl")
+include(":shadow-ui")
