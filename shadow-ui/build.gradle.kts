@@ -13,7 +13,13 @@ plugins {
 kotlin {
     android {
         namespace = "cybernhl.matrix.shadow.ui"
-        compileSdk = 37
+        // Compose 1.13 AAR metadata requires compileSdk 37.1+; KMP DSL has no
+        // top-level compileSdkMinor, use the CompileSdkSpec block.
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 1
+            }
+        }
         minSdk = 24
     }
     jvm()
