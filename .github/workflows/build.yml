@@ -27,4 +27,6 @@ jobs:
           gradle :shadow-api:compileKotlin :shadow-impl:compileKotlin :shadow-ui:compileKotlinJvm :shadow-ui:compileAndroidMain --stacktrace 2>&1 | tee build.log
       - name: Show build log tail on failure
         if: failure()
-        run: tail -n 250 build.log
+        run: |
+          grep -E "e: |error:|FAILED|What went wrong|Caused by" -A 3 build.log | tail -n 80 | while IFS= read -r line; do echo "::error::$line"; done
+          tail -n 60 build.log | while IFS= read -r line; do echo "::notice::$line"; done
