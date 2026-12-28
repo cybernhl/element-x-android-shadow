@@ -14,7 +14,6 @@ kotlin {
     androidLibrary {
         namespace = "cybernhl.matrix.shadow.ui"
         compileSdk = 37
-        compileSdkMinor = 1
         minSdk = 24
     }
     jvm()
