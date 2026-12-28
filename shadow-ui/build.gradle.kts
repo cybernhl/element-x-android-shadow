@@ -1,17 +1,17 @@
 // First Compose Multiplatform module. UI code lives in commonMain; Android is
 // the first target that must run, JVM proves the same code is not Android-bound.
-// Plugin versions are pinned here so the module builds both standalone (this
-// repo) and mounted in the fork (which uses Kotlin 2.5.0 / AGP 9.5.3 /
-// compileSdk 37.1, matching Compose Multiplatform 1.13.0).
+// Plugin versions are declared in the root project (shadow standalone, or the
+// fork root when mounted as a submodule): Kotlin 2.5.0 / AGP 9.5.3 /
+// Compose Multiplatform 1.13.0.
 plugins {
-    id("org.jetbrains.kotlin.multiplatform") version "2.5.0"
-    id("com.android.kotlin.multiplatform.library") version "9.5.3"
-    id("org.jetbrains.compose") version "1.13.0"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
+    id("org.jetbrains.kotlin.multiplatform")
+    id("com.android.kotlin.multiplatform.library")
+    id("org.jetbrains.compose")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "cybernhl.matrix.shadow.ui"
         compileSdk = 37
         minSdk = 24
@@ -20,9 +20,9 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
+            implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
+            implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+            implementation("org.jetbrains.compose.material3:material3:1.13.0")
             val apiProject = if (rootProject.name == "ElementX") ":shadow:shadow-api" else ":shadow-api"
             implementation(project(apiProject))
         }
