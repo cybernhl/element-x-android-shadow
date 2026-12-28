@@ -22,4 +22,9 @@ jobs:
         with:
           gradle-version: '9.9.4'
       - name: Compile shadow modules
-        run: gradle :shadow-api:compileKotlin :shadow-impl:compileKotlin :shadow-ui:compileKotlinJvm :shadow-ui:compileAndroidMain --stacktrace
+        run: |
+          set -o pipefail
+          gradle :shadow-api:compileKotlin :shadow-impl:compileKotlin :shadow-ui:compileKotlinJvm :shadow-ui:compileAndroidMain --stacktrace 2>&1 | tee build.log
+      - name: Show build log tail on failure
+        if: failure()
+        run: tail -n 250 build.log
