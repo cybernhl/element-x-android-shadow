@@ -226,6 +226,11 @@ private fun LoginForm(
 /** Same behaviour as the designsystem StripLineSeparatorsInputTransformation. */
 private object StripLineSeparatorsInputTransformation : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
-        removeCharacters { it == '\n' || it == '\r' }
+        for (index in length - 1 downTo 0) {
+            val char = charAt(index)
+            if (char == '\n' || char == '\r') {
+                delete(index, index + 1)
+            }
+        }
     }
 }
