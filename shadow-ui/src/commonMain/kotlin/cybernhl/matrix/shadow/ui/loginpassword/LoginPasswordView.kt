@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
@@ -224,10 +225,7 @@ private fun LoginForm(
 
 /** Same behaviour as the designsystem StripLineSeparatorsInputTransformation. */
 private object StripLineSeparatorsInputTransformation : InputTransformation {
-    override fun transformInput() {
-        val text = asCharSequence()
-        if (text.contains('\n') || text.contains('\r')) {
-            replace(0, length, text.filter { it != '\n' && it != '\r' })
-        }
+    override fun TextFieldBuffer.transformInput() {
+        removeCharacters { it == '\n' || it == '\r' }
     }
 }
