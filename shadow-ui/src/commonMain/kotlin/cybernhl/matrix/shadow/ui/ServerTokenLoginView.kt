@@ -1,10 +1,16 @@
+/*
+ * Copyright (c) 2026 cybernhl.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
 package cybernhl.matrix.shadow.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,14 +37,14 @@ fun ServerTokenLoginView(
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     Column(modifier = modifier.padding(16.dp)) {
-        OutlinedTextField(
+        TextField(
             value = username,
             onValueChange = { username = it },
             label = { Text("Username") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+        TextField(
             value = password,
             onValueChange = { password = it },
             label = { Text("Password") },

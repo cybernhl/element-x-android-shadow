@@ -1,13 +1,19 @@
+/*
+ * Copyright (c) 2026 cybernhl.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
 package cybernhl.matrix.shadow.impl
 
 import cybernhl.matrix.shadow.api.ServerTokenConfig
 import cybernhl.matrix.shadow.api.ServerTokenProvider
 import cybernhl.matrix.shadow.api.ServerTokenSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * POSTs the credentials to Sit's server and parses the session it returns.

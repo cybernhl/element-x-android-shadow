@@ -23,6 +23,7 @@ kotlin {
             implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
             implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
             implementation("org.jetbrains.compose.material3:material3:1.13.0")
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             val apiProject = if (rootProject.name == "ElementX") ":shadow:shadow-api" else ":shadow-api"
             implementation(project(apiProject))
         }
