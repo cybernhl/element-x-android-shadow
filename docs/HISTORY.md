@@ -17,3 +17,9 @@
 - Login 畫面搬移：features/login 的 LoginPassword View/Presenter/State/Event 形狀搬到 shadow-ui commonMain（material3、字串由 caller 注入、AccountProvider 簡化為 serverName、AsyncData 簡化為 LoginAction）；fork 只留 Appyx Node 殼接 Android 資源/autofill/認證服務，舊 View/Presenter 刪除、測試改接新 API。
 - Server token 畫面接線：fork 新增 ServerTokenLoginScreen，shadow-ui CMP 表單接 ServerTokenLoginEntry/loginWithServerToken；endpoint 設定注入，導航入口等 Sit 確認 server 接口格式後再接。
 - 範圍：只 login 一個畫面，room list/timeline 與 Navigation 3 是後續批次。
+
+## 2026-12-30 server-token 登入：code 留著、補紀錄
+
+- Sit 提供當年 element-android Drive 包研讀：v1.4.11（2022）上游乾淨樹、無自訂改動；官方本有 `LoginWizard.loginWithToken`/`loginWithCustomData`，Sit 當年是在通訊層加 function 先去自架 server 拿 token 再餵這個門。
+- 新版 Element X 官方無 loginWithToken（帳密/OAuth/QR/Classic session 匯入），我們補的 `loginWithServerToken` 即舊門對應位置，已接線編譯綠。
+- Sit 定版：code 留著、先不往下加；對照與 TODO（接口正式格式待給、導航入口未接、真機未測、後面改哪幾個檔案）記錄在 docs/SERVER-TOKEN-LOGIN.md。
