@@ -58,3 +58,25 @@ Server 是 Sit 自架，不在本 repo 範圍。App 端要做的只有：在通�
   改：fork `features/login/impl/` 導航接線。
 - **真機未測**：只驗證編譯；token 失效（server block 後 app 行為）、E2EE device 驗證/歷史可讀性未驗。
 - **先不往下加**（Sit 2026-12-30 定版）：code 留著不動，等 Sit 給接口格式/入口位置再續。
+
+## Classic v1.4.11 登入方式與資料格式（2026-12-30 研讀摘要）
+
+完整報告：`classic-login-methods-data-formats-2026-12-30.md`（Sit 本地 your_files）。
+Classic 四種進門方式拿到同一包 `Credentials`
+（user_id/access_token/refresh_token/home_server/device_id/well_known），
+經 `SessionCreator.createSession()` 存 Realm（SessionParams）：
+
+| 方式 | 入口 | 送出 | endpoint |
+|---|---|---|---|
+| 帳密 | `LoginWizard.login(login, password, initialDeviceName, deviceId?)` | type=m.login.password、identifier(m.id.user 或 m.id.thirdparty email)、password、initial_device_display_name、device_id | POST /_matrix/client/r0/login |
+| SSO token | `loginWithToken(loginToken)` | type=m.login.token、token（就兩欄） | 同上 |
+| 自訂 | `loginCustom(data: JsonDict)`，JsonDict=Map<String,Any> | 整包 key-value 原樣送，至少含 "type" | 同上 |
+| 註冊 | `RegistrationWizard.createAccount(userName, password, initialDeviceDisplayName)` + 互動 auth（captcha/terms/3pid/dummy） | username/password/initial_device_display_name/auth | POST /_matrix/client/r0/register |
+
+另有 `createSessionFromSso(config, credentials)` 外部給完整 Credentials 直接建 session；Classic 無 QR 登入。
+
+新版對照：帳密→`login()`；SSO token 與 loginCustom 官方已無（改 OAuth `loginWithOAuth`、QR `loginWithQrCode`）；
+外部 session 匯入→`setElementClassicSession`。新版存 `SessionData`（核心五欄同 Credentials，
+多 loginType/loginTimestamp/passphrase/store 路徑等）。
+我們加的 `loginWithServerToken` = 舊 `loginWithToken`（外面拿 token）+ `createSessionFromSso`（完整 session 直接存）的合體，
+loginType=CUSTOM，走 `finalizeClientCreation()`。
