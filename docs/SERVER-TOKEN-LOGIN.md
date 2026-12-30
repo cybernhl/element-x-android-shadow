@@ -80,3 +80,20 @@ Classic 四種進門方式拿到同一包 `Credentials`
 多 loginType/loginTimestamp/passphrase/store 路徑等）。
 我們加的 `loginWithServerToken` = 舊 `loginWithToken`（外面拿 token）+ `createSessionFromSso`（完整 session 直接存）的合體，
 loginType=CUSTOM，走 `finalizeClientCreation()`。
+
+## 來回資料梳理與「變異合體」假設（2026-12-30）
+
+完整版：`classic-login-roundtrip-hybrid-2026-12-30.md`（Sit 本地報告）。
+
+- 帳密 login()：一來一回，POST `/r0/login` `m.login.password` → Credentials。
+- SSO token loginWithToken()：外面先拿 loginToken，再 POST `/r0/login`
+  `m.login.token`（兩欄、無 device_id）→ Credentials。
+- 註冊 createAccount()：POST `/r0/register` 多來回，401 回 flows/completed/session，
+  逐關送 `{auth:{type,session,...}}`（帳密不重送）→ Credentials。
+- 三者共用同一包 Credentials 與 SessionCreator；分岔只在第一包證明方式與來回次數。
+- 合體假設（推測）：app 帳密表單送自架 server → server 代打 HS
+  （沒帳號先 createAccount 形狀註冊、關卡 server 端處理；有帳號 login() 形狀登入）
+  → 回整包 session 或 loginToken 給 app 存起 → 踢人刪 access_token。
+- 對現行 loginWithServerToken 的影響：分流/關卡在 server 端則 app 不用改；
+  若接口是 loginToken 接法，shadow-api 回傳與 fork impl 要改走 token 登入；
+  若關卡要 app 參與，shadow-api 要變註冊式狀態機（401 flows 形狀）。
