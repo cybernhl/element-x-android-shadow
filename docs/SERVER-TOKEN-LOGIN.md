@@ -142,3 +142,168 @@ serverB（Matrix 原廠 homeserver，當時自架/備援）
 
 現行 app 端形狀與當年一致：app 帳密送 serverA、拿回整包 session 存起，
 分流與踢人都在 serverA 端。待定只有 serverA 接口正式格式與 app 入口位置。
+
+## serverA library 介面形狀（2026-12-30 定版：先寫形狀、不寫 code）
+
+Sit 2026-12-30 定版：先把 serverA library 的介面形狀寫進這份紀錄，
+**先不寫 code**；語言未定（Kotlin/JVM 或其他，待 Sit 定）。
+下面範例值都是假值。
+
+### 三塊總圖
+
+```
+┌─────────────────────────────┐
+│ app library（已做）          │
+│ Element X fork + shadow      │
+│ loginWithServerToken：       │
+│ 帳密送 serverA → 接五欄      │
+│ session 存起 → 進聊天        │
+└──────────────┬──────────────┘
+               │ app↔serverA 接口（第 4 節）
+┌──────────────▼──────────────┐
+│ serverA library（待抽）      │
+│ 給 serverA 本體呼叫：        │
+│ ensureSession / revokeSession│
+│ / session 狀態查詢           │
+│ 內部代登 serverB、存 token  │
+└──────────────┬──────────────┘
+               │ POST /register、POST /login
+┌──────────────▼──────────────┐
+│ serverB：Matrix homeserver   │
+│ 原廠不動；對它來說           │
+│ serverA 看起來就是 app       │
+└─────────────────────────────┘
+```
+
+分工一句話：app library 只認五欄 session；serverA 本體只管公司帳密與
+群組資格；打 serverB 的 Matrix 細節（註冊關卡、login、token 存放與失效）
+全部封裝在 serverA library 裡。
+
+### serverA library 對外介面（給 serverA 本體呼叫）
+
+#### 1. ensureSession：確保員工有可用 session（沒帳號開戶、有帳號代登）
+
+輸入（員工識別 + 驗證過的憑證，憑證形狀待定，先以帳密示範）：
+
+```json
+{
+  "employeeId": "E1001",
+  "username": "alice",
+  "password": "••••",
+  "deviceDisplayName": "Alice Pixel 8"
+}
+```
+
+行為：查對照表——serverB 上沒這個員工的帳號 → 走 createAccount 形狀註冊；
+有帳號但無有效 token → 走 login 形狀代登；已有有效 token → 直接回存放的那包
+（是否每次換新 device，待定）。
+
+輸出成功（五欄，與 app 端 `ServerTokenSession` 對上）：
+
+```json
+{
+  "userId": "@alice:example.org",
+  "deviceId": "ABCDEFGH",
+  "accessToken": "syt_xxxxxxxx",
+  "refreshToken": "syr_xxxxxxxx",
+  "homeserverUrl": "https://matrix.example.org"
+}
+```
+
+#### 2. revokeSession：使 token 無效（離職/停權用）
+
+輸入（二選一，員工或裝置）：
+
+```json
+{ "employeeId": "E1001" }
+```
+```json
+{ "employeeId": "E1001", "deviceId": "ABCDEFGH" }
+```
+
+行為：通知 serverB 使該 token 無效（logout 該 device，或 admin API 刪 device，
+實際走哪條待定），並清掉對照表裡的存放。app 之後所有請求被 serverB 拒絕，立刻失效。
+
+輸出成功：
+
+```json
+{ "employeeId": "E1001", "revokedDevices": ["ABCDEFGH"] }
+```
+
+#### 3. session 狀態查詢
+
+輸入：
+
+```json
+{ "employeeId": "E1001" }
+```
+
+輸出（token 是否仍有效、device 對照）：
+
+```json
+{
+  "employeeId": "E1001",
+  "userId": "@alice:example.org",
+  "sessions": [
+    { "deviceId": "ABCDEFGH", "valid": true, "createdAt": "2026-12-30T11:00:00+08:00" }
+  ]
+}
+```
+
+#### 錯誤形狀（三個介面共用）
+
+```json
+{ "error": "invalid_credentials", "message": "帳號或密碼錯誤" }
+{ "error": "account_disabled", "message": "帳號已停權" }
+{ "error": "homeserver_unreachable", "message": "serverB 連不上，稍後再試" }
+{ "error": "homeserver_rejected", "message": "serverB 拒絕登入/註冊", "detail": "M_FORBIDDEN" }
+```
+
+原則：錯誤要分得清是「員工的問題」（帳密錯、被停權）還是「serverB 的問題」
+（不通、拒絕），serverA 本體才能決定回 app 什麼訊息。
+
+### serverA library 對 serverB 的打法
+
+- **註冊（沒帳號時）**：`POST /_matrix/client/r0/register` 送 username/password，
+  serverB 回 401 互動關卡（flows/completed/session），關卡在 server 端補完
+  （dummy/terms 等；captcha、email 驗證若 serverB 有開，需要另議怎麼過），
+  過完拿到 Credentials。app 不參與關卡。
+- **登入（有帳號時）**：`POST /_matrix/client/r0/login` 送
+  `{"type":"m.login.password","identifier":{"type":"m.id.user","user":"alice"},"password":"••••"}`，
+  回 Credentials（user_id/access_token/refresh_token/home_server/device_id）。
+- **token 存放對照表**：員工 ↔ userId/device_id/access_token（+refresh_token、
+  建立時間、狀態）。ensureSession 先查表、revokeSession 清表，存放 DB 待定。
+- **提前代登（pre-login）選項**：員工還沒開 app，serverA 先代登把 token 存好，
+  app 第一次登入直接拿現成的；時機待定（入職開通時/每日預登/不做、登入時才代登）。
+
+### app↔serverA 接口形狀（與現行 shadow-api 對上）
+
+現行 shadow-api `ServerTokenProvider` / shadow-impl `HttpServerTokenProvider`
+的假設形狀就是這一條，正式格式以此為準再微調：
+
+```
+app → POST {serverA}/login        （路徑待定）
+      {"username":"alice","password":"••••"}
+serverA 驗帳密 → 呼叫 library ensureSession → 拿五欄 session
+app ← 200 {"userId":"@alice:example.org","deviceId":"ABCDEFGH",
+           "accessToken":"syt_xxxxxxxx","refreshToken":"syr_xxxxxxxx",
+           "homeserverUrl":"https://matrix.example.org"}
+app 呼叫 loginWithServerToken(session) 存起，進聊天
+```
+
+錯誤回應（app 顯示用，訊息不洩漏 serverB 細節）：
+
+```json
+{ "error": "invalid_credentials", "message": "帳號或密碼錯誤" }
+{ "error": "account_disabled", "message": "帳號已停權，請聯絡管理員" }
+{ "error": "server_unavailable", "message": "服務暫時無法使用，稍後再試" }
+```
+
+### 未定事項
+
+- 語言/框架：Kotlin/JVM 或其他，待 Sit 定（定了才開工寫 code）。
+- token 存放 DB：用什麼存對照表、access_token 是否加密存放。
+- 提前代登時機：入職開通/每日預登/登入時才代登。
+- E2EE device 驗證：serverA 代登產生的 device，加密歷史可讀性與驗證流程怎麼處理。
+- revoke 走 logout 還是 admin API 刪 device（取決於 serverB 給不給 admin 權限）。
+- ensureSession 已有有效 token 時回舊的還是換新 device。

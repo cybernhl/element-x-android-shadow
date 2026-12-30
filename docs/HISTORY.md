@@ -28,3 +28,8 @@
 
 - app（拆 library、小修改）帳密登入 serverA（公司自架：驗帳密、代登 serverB、存 token、離職/停權通知 serverB 使 token 無效）；serverB 為 Matrix homeserver，對它來說 serverA 看起來是 app。
 - 形狀寫入 docs/SERVER-TOKEN-LOGIN.md，取代先前合體推測；對照現行 loginWithServerToken，待定 serverA 接口正式格式與入口位置。
+
+## 2026-12-30 serverA library 介面形狀（先寫形狀、不寫 code）
+
+- Sit 指出 app 端 loginWithServerToken 只是半邊，serverA 打 serverB 那半邊需要抽 library。定版：先把介面形狀寫進 docs/SERVER-TOKEN-LOGIN.md，不寫 code，語言未定（Kotlin/JVM 或其他待 Sit 定）。
+- 形狀：三塊總圖（app library 已做 / serverA library 待抽 / serverB homeserver）；對外介面 ensureSession（沒帳號 createAccount、有帳號 login 代登、回五欄 session）、revokeSession（離職/停權使 token 無效）、session 狀態查詢，含範例 JSON 與錯誤形狀；對 serverB 打法（register 關卡 server 端補完、login 拿 Credentials、token 對照表、提前代登選項）；app↔serverA 接口與現行 shadow-api ServerTokenProvider 對上；未定事項列明（語言、token DB、提前代登時機、E2EE device 驗證等）。
