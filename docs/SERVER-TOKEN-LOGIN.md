@@ -97,3 +97,48 @@ loginType=CUSTOM，走 `finalizeClientCreation()`。
 - 對現行 loginWithServerToken 的影響：分流/關卡在 server 端則 app 不用改；
   若接口是 loginToken 接法，shadow-api 回傳與 fork impl 要改走 token 登入；
   若關卡要 app 參與，shadow-api 要變註冊式狀態機（401 flows 形狀）。
+
+## Sit 確認的當年架構形狀（2026-12-30 確認，取代上面的合體推測）
+
+Sit 2026-12-30 本人確認，當年形狀如下。這節是定版形狀，
+上一節「變異合體假設」是推測，已被這節取代，保留只作對照。
+
+```
+app（當時拆成 library，小修改）
+  │  仍用帳號密碼登入
+  ▼
+serverA（公司自架）
+  │  一邊驗證 app 來的帳密
+  │  一邊代登 / 提前代登 serverB，存放 token
+  ▼
+serverB（Matrix 原廠 homeserver，當時自架/備援）
+     收到 serverA 的登入請求 → 給 login() 的回應
+     對 serverB 來說，serverA 看起來就是 app
+```
+
+- **app**：當時拆成 library，只做小修改。使用者面仍是帳號密碼登入，
+  但登入對象是 serverA，不是直接對 Matrix homeserver。
+- **serverA**（公司自架）：走原來的 createAccount + login 方式。
+  一邊驗證 app 送來的帳密（員工身分/群組資格在這裡判定），
+  一邊代登（或提前代登）serverB，把拿到的 token 存放起來再給 app。
+  員工離職或停權時，serverA 通知 serverB 使該 token 無效，app 立刻失效。
+- **serverB**：Matrix 原廠 homeserver（當時自架，作備援之類）。
+  收到 serverA 的登入請求就回 login() 的回應（Credentials）；
+  對 serverB 來說 serverA 看起來是 app，它不需要知道真正的 app 在後面。
+
+為什麼不用官方 SSO token 門：`loginWithToken` 的 loginToken 是 homeserver
+在身分提供者（Google/Facebook/SAML 等 IdP）驗證後自己發的，
+自架 server 不能自己 mint；而且 SSO 只解決身分，不解決群組資格與踢人。
+所以當年才自己接 serverA 這層。
+
+### 對照現行新版
+
+| 當年 | 現行新版 |
+|---|---|
+| app（拆 library、小修改） | Element X fork + shadow，`loginWithServerToken` 已接線 |
+| serverA（公司自架，驗帳密+代登+存 token+踢人） | Sit 自架 server，接口格式待正式版 |
+| serverB（Matrix homeserver） | homeserver，不變 |
+| serverA 回 app 的 session | 接口回傳對上 `ServerTokenSession` 五欄：userId/deviceId/accessToken/refreshToken/homeserverUrl |
+
+現行 app 端形狀與當年一致：app 帳密送 serverA、拿回整包 session 存起，
+分流與踢人都在 serverA 端。待定只有 serverA 接口正式格式與 app 入口位置。

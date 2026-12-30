@@ -23,3 +23,8 @@
 - Sit 提供當年 element-android Drive 包研讀：v1.4.11（2022）上游乾淨樹、無自訂改動；官方本有 `LoginWizard.loginWithToken`/`loginWithCustomData`，Sit 當年是在通訊層加 function 先去自架 server 拿 token 再餵這個門。
 - 新版 Element X 官方無 loginWithToken（帳密/OAuth/QR/Classic session 匯入），我們補的 `loginWithServerToken` 即舊門對應位置，已接線編譯綠。
 - Sit 定版：code 留著、先不往下加；對照與 TODO（接口正式格式待給、導航入口未接、真機未測、後面改哪幾個檔案）記錄在 docs/SERVER-TOKEN-LOGIN.md。
+
+## 2026-12-30 Sit 確認當年架構形狀
+
+- app（拆 library、小修改）帳密登入 serverA（公司自架：驗帳密、代登 serverB、存 token、離職/停權通知 serverB 使 token 無效）；serverB 為 Matrix homeserver，對它來說 serverA 看起來是 app。
+- 形狀寫入 docs/SERVER-TOKEN-LOGIN.md，取代先前合體推測；對照現行 loginWithServerToken，待定 serverA 接口正式格式與入口位置。
