@@ -7,7 +7,11 @@
 package cybernhl.matrix.shadow.ui.nav
 
 import androidx.navigation3.runtime.NavKey
+import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+import kotlinx.serialization.modules.subclass
 
 /**
  * Navigation 3 keys for screens moved to shadow-ui commonMain.
@@ -16,9 +20,9 @@ import kotlinx.serialization.Serializable
  * (see LoginNavHost); RoomListKey/TimelineKey are declared now so the batch
  * shape is fixed, their entries land as those screens move over.
  *
- * Keys are @Serializable as Navigation 3 requires. Android/JVM resolve the
- * serializers reflectively; iOS/web will need an explicit
- * SavedStateConfiguration registering these keys when those targets start.
+ * Keys are @Serializable as Navigation 3 requires. commonMain has no
+ * reflection fallback, so every key is registered in
+ * [shadowSavedStateConfiguration]; add new keys there when they land.
  */
 @Serializable
 data object LoginPasswordKey : NavKey
@@ -28,3 +32,14 @@ data object RoomListKey : NavKey
 
 @Serializable
 data class TimelineKey(val roomId: String) : NavKey
+
+/** Saved-state serializers for every shadow NavKey (required in commonMain). */
+val shadowSavedStateConfiguration: SavedStateConfiguration = SavedStateConfiguration {
+    serializersModule = SerializersModule {
+        polymorphic(NavKey::class) {
+            subclass(LoginPasswordKey::class, LoginPasswordKey.serializer())
+            subclass(RoomListKey::class, RoomListKey.serializer())
+            subclass(TimelineKey::class, TimelineKey.serializer())
+        }
+    }
+}

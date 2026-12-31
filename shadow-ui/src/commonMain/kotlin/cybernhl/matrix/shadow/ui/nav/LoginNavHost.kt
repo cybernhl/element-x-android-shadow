@@ -35,7 +35,7 @@ fun LoginNavHost(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val backStack = rememberNavBackStack(LoginPasswordKey)
+    val backStack = rememberNavBackStack(shadowSavedStateConfiguration, LoginPasswordKey)
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
